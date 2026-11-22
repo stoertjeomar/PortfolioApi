@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,11 +14,13 @@ builder.Services.AddDbContext<PortfolioDb>(options =>
 builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<BlogpostService>();
 
-builder.Services.AddIdentityApiEndpoints<User>().AddEntityFrameworkStores<PortfolioDb>();
+builder.Services.AddIdentityApiEndpoints<User>().AddRoles<IdentityRole>().AddEntityFrameworkStores<PortfolioDb>();
 builder.Services.AddAuthentication();
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorizationBuilder()
+.AddPolicy("KanBewerken", policy => policy.RequireRole("Editor", "Admin"));
 
 var app = builder.Build();
+await DbSeeder.SeedAsync(app.Services); // Seed de database met rollen en gebruikers    
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
