@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-
+using Microsoft.AspNetCore.Authorization;
 [Route("api/[controller]")]
 [ApiController]
 public class ProjectsController : ControllerBase
@@ -33,6 +33,7 @@ public class ProjectsController : ControllerBase
 
     // POST: api/Projects
     [HttpPost]
+    [Authorize(Policy = "KanBewerken")]
     public async Task<ActionResult<ProjectResponse>> Create(CreateProjectRequest request)
     {
         var project = await _service.Create(request);
@@ -41,6 +42,7 @@ public class ProjectsController : ControllerBase
 
     // PUT: api/Projects/5
     [HttpPut("{id}")]
+    [Authorize(Policy = "KanBewerken")]
     public async Task<IActionResult> Update(int id, UpdateProjectRequest request)
     {
         var gelukt = await _service.Update(id, request);
@@ -53,6 +55,8 @@ public class ProjectsController : ControllerBase
 
     // DELETE: api/Projects/5
     [HttpDelete("{id}")]
+    [Authorize(Policy = "KanBewerken")]
+
     public async Task<IActionResult> Delete(int id)
     {
         var gelukt = await _service.Delete(id);

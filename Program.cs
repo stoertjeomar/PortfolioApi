@@ -20,18 +20,21 @@ builder.Services.AddAuthorizationBuilder()
 .AddPolicy("KanBewerken", policy => policy.RequireRole("Editor", "Admin"));
 
 var app = builder.Build();
-await DbSeeder.SeedAsync(app.Services); // Seed de database met rollen en gebruikers    
+await DbSeeder.SeedAsync(app.Services);   
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.UseSwagger();
     app.UseSwaggerUI();
+    
 }
+app.MapIdentityApi<User>();
 
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapSwagger().RequireAuthorization();
 
 app.Run();

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 // Laag 3 (Presentation): ontvangt requests en kiest het HTTP-resultaat. De logica zit in BlogpostService.
 [Route("api/[controller]")]
@@ -34,6 +35,8 @@ public class BlogpostsController : ControllerBase
 
     // POST: api/Blogposts
     [HttpPost]
+        [Authorize(Policy = "KanBewerken")]
+
     public async Task<ActionResult<BlogpostResponse>> Create(CreateBlogpostRequest request)
     {
         var blogpost = await _service.Create(request);
@@ -42,6 +45,8 @@ public class BlogpostsController : ControllerBase
 
     // PUT: api/Blogposts/5
     [HttpPut("{id}")]
+    [Authorize(Policy = "KanBewerken")]
+
     public async Task<IActionResult> Update(int id, UpdateBlogpostRequest request)
     {
         var gelukt = await _service.Update(id, request);
@@ -54,6 +59,7 @@ public class BlogpostsController : ControllerBase
 
     // DELETE: api/Blogposts/5
     [HttpDelete("{id}")]
+    [Authorize(Policy = "KanBewerken")]
     public async Task<IActionResult> Delete(int id)
     {
         var gelukt = await _service.Delete(id);
