@@ -35,7 +35,7 @@ public class BlogpostsController : ControllerBase
 
     // POST: api/Blogposts
     [HttpPost]
-        [Authorize(Policy = "KanBewerken")]
+    [Authorize(Policy = "KanBewerken")]
 
     public async Task<ActionResult<BlogpostResponse>> Create(CreateBlogpostRequest request)
     {

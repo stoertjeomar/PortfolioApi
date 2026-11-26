@@ -36,6 +36,5 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapSwagger().RequireAuthorization();
 
 app.Run();
