@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
 public class PortfolioApiFactory : WebApplicationFactory<Program>
 {
     private const string TestDb = "Server=(localdb)\\mssqllocaldb;Database=PortfolioApiTestDb;Trusted_Connection=True;";
