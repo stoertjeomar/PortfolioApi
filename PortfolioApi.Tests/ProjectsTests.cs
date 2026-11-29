@@ -150,4 +150,80 @@ public class ProjectsTests : IClassFixture<PortfolioApiFactory>
 
 
 
+
+    // Een geldige wijziging om mee te testen
+    private static UpdateProjectRequest GeldigeWijziging(string titel)
+    {
+        return new UpdateProjectRequest
+        {
+            Titel = titel,
+            Beschrijving = "Aangepaste beschrijving",
+            Categorie = "Test",
+            GitHubUrl = "https://github.com/test/test",
+            Datum = new DateTime(2026, 2, 1)
+        };
+    }
+
+    [Fact]
+    public async Task Update_AlsEditor_Geeft204EnIsGewijzigd()
+    {
+        // Arrange
+        var client = await TestHulp.MaakIngelogdeClient(_factory, "Editor");
+        var project = await MaakProjectAan(client, "Oude titel");
+
+        // Act
+        var response = await client.PutAsJsonAsync($"/api/projects/{project.Id}", GeldigeWijziging("Nieuwe titel"));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        // Effect: GET geeft nu de nieuwe titel
+        var opgehaald = await client.GetFromJsonAsync<ProjectResponse>($"/api/projects/{project.Id}");
+        Assert.Equal("Nieuwe titel", opgehaald!.Titel);
+    }
+
+    [Fact]
+    public async Task Update_OnbekendId_Geeft404()
+    {
+        // Arrange
+        var client = await TestHulp.MaakIngelogdeClient(_factory, "Editor");
+
+        // Act
+        var response = await client.PutAsJsonAsync("/api/projects/999999", GeldigeWijziging("Bestaat niet"));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Delete_AlsAdmin_Geeft204EnIsVerwijderd()
+    {
+        // Arrange
+        var client = await TestHulp.MaakIngelogdeClient(_factory, "Admin");
+        var project = await MaakProjectAan(client, "Wordt verwijderd");
+
+        // Act
+        var response = await client.DeleteAsync($"/api/projects/{project.Id}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        // Effect: het project bestaat niet meer
+        var getResponse = await client.GetAsync($"/api/projects/{project.Id}");
+        Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task Delete_OnbekendId_Geeft404()
+    {
+        // Arrange
+        var client = await TestHulp.MaakIngelogdeClient(_factory, "Admin");
+
+        // Act
+        var response = await client.DeleteAsync("/api/projects/999999");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
 }
