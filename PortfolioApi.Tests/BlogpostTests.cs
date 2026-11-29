@@ -115,7 +115,7 @@ public class BlogpostTests : IClassFixture<PortfolioApiFactory>
     [Theory]
     [InlineData("Editor")]
     [InlineData("Admin")]
-    public async Task CreateAlsEditor_OfAdmin_Geeft201(string rol)
+    public async Task CreateAlsEditor_OfAdmin_Geeft201EnIsOpgeslagen(string rol)
     {
         // Arrange
         var client = await TestHulp.MaakIngelogdeClient(_factory, rol);

@@ -10,6 +10,76 @@ public class ProjectsTests : IClassFixture<PortfolioApiFactory>
         _factory = factory;
     }
 
+    // Een geldig project om mee te testen
+    private static CreateProjectRequest GeldigProject(string titel)
+    {
+        return new CreateProjectRequest
+        {
+            Titel = titel,
+            Beschrijving = "Testbeschrijving",
+            Categorie = "Test",
+            GitHubUrl = "https://github.com/test/test",
+            Datum = new DateTime(2026, 1, 1)
+        };
+    }
+
+    // Een geldige wijziging om mee te testen
+    private static UpdateProjectRequest GeldigeWijziging(string titel)
+    {
+        return new UpdateProjectRequest
+        {
+            Titel = titel,
+            Beschrijving = "Aangepaste beschrijving",
+            Categorie = "Test",
+            GitHubUrl = "https://github.com/test/test",
+            Datum = new DateTime(2026, 2, 1)
+        };
+    }
+
+    // Maakt een project aan via de API (voor in Arrange)
+    private static async Task<ProjectResponse> MaakProjectAan(HttpClient client, string titel)
+    {
+        var response = await client.PostAsJsonAsync("/api/projects", GeldigProject(titel));
+        response.EnsureSuccessStatusCode();
+        var project = await response.Content.ReadFromJsonAsync<ProjectResponse>();
+        return project!;
+    }
+
+
+    [Fact]
+    public async Task GetAll_ZonderLogin_Geeft200EnBevatProject()
+    {
+        // Arrange
+        var editor = await TestHulp.MaakIngelogdeClient(_factory, "Editor");
+        await MaakProjectAan(editor, "Zichtbaar voor iedereen");
+        var bezoeker = _factory.CreateClient();   // niet ingelogd
+
+        // Act
+        var response = await bezoeker.GetAsync("/api/projects");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var lijst = await response.Content.ReadFromJsonAsync<List<ProjectResponse>>();
+        Assert.Contains(lijst!, p => p.Titel == "Zichtbaar voor iedereen");
+    }
+
+    [Fact]
+    public async Task GetById_BestaandId_Geeft200EnJuisteData()
+    {
+        // Arrange
+        var editor = await TestHulp.MaakIngelogdeClient(_factory, "Editor");
+        var project = await MaakProjectAan(editor, "Mijn testproject");
+        var bezoeker = _factory.CreateClient();
+
+        // Act
+        var response = await bezoeker.GetAsync($"/api/projects/{project.Id}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var opgehaald = await response.Content.ReadFromJsonAsync<ProjectResponse>();
+        Assert.Equal("Mijn testproject", opgehaald!.Titel);
+    }
+
     [Fact]
     public async Task GetById_OnbekendId_Geeft404()
     {
@@ -23,19 +93,6 @@ public class ProjectsTests : IClassFixture<PortfolioApiFactory>
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-
-    // Een geldig project om mee te testen
-    private static CreateProjectRequest GeldigProject(string titel)
-    {
-        return new CreateProjectRequest
-        {
-            Titel = titel,
-            Beschrijving = "Testbeschrijving",
-            Categorie = "Test",
-            GitHubUrl = "https://github.com/test/test",
-            Datum = new DateTime(2026, 1, 1)
-        };
-    }
 
     [Fact]
     public async Task Create_ZonderLogin_Geeft401()
@@ -102,68 +159,6 @@ public class ProjectsTests : IClassFixture<PortfolioApiFactory>
     }
 
 
-
-
-
-    // Maakt een project aan via de API (voor in Arrange)
-    private static async Task<ProjectResponse> MaakProjectAan(HttpClient client, string titel)
-    {
-        var response = await client.PostAsJsonAsync("/api/projects", GeldigProject(titel));
-        response.EnsureSuccessStatusCode();
-        var project = await response.Content.ReadFromJsonAsync<ProjectResponse>();
-        return project!;
-    }
-
-    [Fact]
-    public async Task GetAll_ZonderLogin_Geeft200EnBevatProject()
-    {
-        // Arrange
-        var editor = await TestHulp.MaakIngelogdeClient(_factory, "Editor");
-        await MaakProjectAan(editor, "Zichtbaar voor iedereen");
-        var bezoeker = _factory.CreateClient();   // niet ingelogd
-
-        // Act
-        var response = await bezoeker.GetAsync("/api/projects");
-
-        // Assert
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var lijst = await response.Content.ReadFromJsonAsync<List<ProjectResponse>>();
-        Assert.Contains(lijst!, p => p.Titel == "Zichtbaar voor iedereen");
-    }
-
-    [Fact]
-    public async Task GetById_BestaandId_Geeft200EnJuisteData()
-    {
-        // Arrange
-        var editor = await TestHulp.MaakIngelogdeClient(_factory, "Editor");
-        var project = await MaakProjectAan(editor, "Mijn testproject");
-        var bezoeker = _factory.CreateClient();
-
-        // Act
-        var response = await bezoeker.GetAsync($"/api/projects/{project.Id}");
-
-        // Assert
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var opgehaald = await response.Content.ReadFromJsonAsync<ProjectResponse>();
-        Assert.Equal("Mijn testproject", opgehaald!.Titel);
-    }
-
-
-
-
-    // Een geldige wijziging om mee te testen
-    private static UpdateProjectRequest GeldigeWijziging(string titel)
-    {
-        return new UpdateProjectRequest
-        {
-            Titel = titel,
-            Beschrijving = "Aangepaste beschrijving",
-            Categorie = "Test",
-            GitHubUrl = "https://github.com/test/test",
-            Datum = new DateTime(2026, 2, 1)
-        };
-    }
-
     [Fact]
     public async Task Update_AlsEditor_Geeft204EnIsGewijzigd()
     {
@@ -194,6 +189,7 @@ public class ProjectsTests : IClassFixture<PortfolioApiFactory>
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
 
     [Fact]
     public async Task Delete_AlsAdmin_Geeft204EnIsVerwijderd()
