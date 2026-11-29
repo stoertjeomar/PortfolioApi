@@ -101,4 +101,53 @@ public class ProjectsTests : IClassFixture<PortfolioApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+
+
+
+
+    // Maakt een project aan via de API (voor in Arrange)
+    private static async Task<ProjectResponse> MaakProjectAan(HttpClient client, string titel)
+    {
+        var response = await client.PostAsJsonAsync("/api/projects", GeldigProject(titel));
+        response.EnsureSuccessStatusCode();
+        var project = await response.Content.ReadFromJsonAsync<ProjectResponse>();
+        return project!;
+    }
+
+    [Fact]
+    public async Task GetAll_ZonderLogin_Geeft200EnBevatProject()
+    {
+        // Arrange
+        var editor = await TestHulp.MaakIngelogdeClient(_factory, "Editor");
+        await MaakProjectAan(editor, "Zichtbaar voor iedereen");
+        var bezoeker = _factory.CreateClient();   // niet ingelogd
+
+        // Act
+        var response = await bezoeker.GetAsync("/api/projects");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var lijst = await response.Content.ReadFromJsonAsync<List<ProjectResponse>>();
+        Assert.Contains(lijst!, p => p.Titel == "Zichtbaar voor iedereen");
+    }
+
+    [Fact]
+    public async Task GetById_BestaandId_Geeft200EnJuisteData()
+    {
+        // Arrange
+        var editor = await TestHulp.MaakIngelogdeClient(_factory, "Editor");
+        var project = await MaakProjectAan(editor, "Mijn testproject");
+        var bezoeker = _factory.CreateClient();
+
+        // Act
+        var response = await bezoeker.GetAsync($"/api/projects/{project.Id}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var opgehaald = await response.Content.ReadFromJsonAsync<ProjectResponse>();
+        Assert.Equal("Mijn testproject", opgehaald!.Titel);
+    }
+
+
+
 }
