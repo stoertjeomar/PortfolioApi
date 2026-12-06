@@ -1,3 +1,5 @@
+import ProjectsPage from "./pages/ProjectsPage.jsx";
+
 export default function App() {
   return (
     <>
@@ -5,9 +7,9 @@ export default function App() {
         <h1>Omar Moussaten</h1>
       </header>
       <main>
-        <h2>Welkom</h2>
-        <p>Hier komen straks mijn projecten en blogposts.</p>
+        <ProjectsPage />
       </main>
       <footer>omar moussaten</footer>
     </>
   );
+}
