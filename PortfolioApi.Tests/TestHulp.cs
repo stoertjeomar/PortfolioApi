@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 public static class TestHulp
 {
-    // Maakt een nieuwe gebruiker, geeft hem (als dat moet) een rol, en logt in.
     // rol = null betekent: gewone gebruiker (Gast)
     public static async Task<HttpClient> MaakIngelogdeClient(PortfolioApiFactory factory, string? rol)
     {
@@ -14,11 +13,10 @@ public static class TestHulp
         var email = $"{Guid.NewGuid()}@test.nl";
         var wachtwoord = "Aa1!" + Guid.NewGuid();
 
-        // 1. Registreren
         var registerResponse = await client.PostAsJsonAsync("/register", new { email, password = wachtwoord });
         registerResponse.EnsureSuccessStatusCode();
 
-        // 2. Rol geven (hetzelfde als jouw SQL INSERT, maar dan in code)
+        //  Rol geven 
         if (rol != null)
         {
             using var scope = factory.Services.CreateScope();
@@ -27,7 +25,7 @@ public static class TestHulp
             await userManager.AddToRoleAsync(user!, rol);
         }
 
-        // 3. Inloggen met een cookie (NA het geven van de rol)
+        //  Inloggen met een cookie 
         var loginResponse = await client.PostAsJsonAsync("/login?useCookies=true", new { email, password = wachtwoord });
         loginResponse.EnsureSuccessStatusCode();
 

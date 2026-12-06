@@ -36,7 +36,7 @@ public class ProjectsTests : IClassFixture<PortfolioApiFactory>
         };
     }
 
-    // Maakt een project aan via de API (voor in Arrange)
+    // Maakt een project aan via de API 
     private static async Task<ProjectResponse> MaakProjectAan(HttpClient client, string titel)
     {
         var response = await client.PostAsJsonAsync("/api/projects", GeldigProject(titel));
@@ -137,7 +137,7 @@ public class ProjectsTests : IClassFixture<PortfolioApiFactory>
         var aangemaakt = await response.Content.ReadFromJsonAsync<ProjectResponse>();
         Assert.Equal(nieuwProject.Titel, aangemaakt!.Titel);
 
-        // Effect: het project is echt opgeslagen (opnieuw ophalen met GET)
+        // Effect: het project is echt opgeslagen 
         var getResponse = await client.GetAsync($"/api/projects/{aangemaakt.Id}");
         var opgehaald = await getResponse.Content.ReadFromJsonAsync<ProjectResponse>();
         Assert.Equal(nieuwProject.Titel, opgehaald!.Titel);
