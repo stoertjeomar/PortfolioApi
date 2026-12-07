@@ -28,8 +28,8 @@ export async function apiRequest(path, { body, ...options } = {}) {
     const details = await response.json().catch(() => ({}));
     const meldingen = {
       400: "Controleer de invoer.",
-      401: "Je bent niet ingelogd.",
-      403: "Je hebt geen rechten voor deze actie.",
+      401: "Je bent niet ingelogd. Log eerst in.",
+      403: "Je bent ingelogd, maar alleen een Editor of Admin mag dit.",
       404: "Niet gevonden.",
     };
     const melding = meldingen[response.status] ?? `Fout ${response.status}`;

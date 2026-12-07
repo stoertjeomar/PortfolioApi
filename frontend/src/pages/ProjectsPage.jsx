@@ -15,6 +15,7 @@ export default function ProjectsPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState(""); // uitkomst van een actie
   const [editing, setEditing] = useState(undefined); // undefined = dicht, null = nieuw, project = wijzigen
+  const [actionError, setActionError] = useState(""); // fout bij opslaan of verwijderen
   const { canEdit } = useAuth();
 
   // Lijst ophalen (ook na opslaan of verwijderen)
@@ -45,12 +46,26 @@ export default function ProjectsPage() {
     setMessage("Project opgeslagen.");
   }
 
+  // Verwijderen (DELETE), maar eerst bevestigen
+  async function removeProject(project) {
+    if (!window.confirm(`Project "${project.titel}" verwijderen?`)) return; // Annuleren = stoppen
+    setMessage("");
+    setActionError("");
+    try {
+      await deleteProject(project.id);
+      await loadProjects(); // lijst verversen
+      setMessage("Project verwijderd.");
+    } catch (err) {
+      setActionError(`Verwijderen mislukt: ${err.message}`);
+    }
+  }
+
   return (
     <section aria-label="Projecten">
       <h2>Projecten</h2>
 
       {message && <p role="status">{message}</p>}
-
+      {actionError && <p role="alert">{actionError}</p>}
       {canEdit && editing === undefined && (
         <button onClick={() => setEditing(null)}>Nieuw project</button>
       )}
@@ -75,7 +90,7 @@ export default function ProjectsPage() {
             project={project}
             canEdit={canEdit}
             onEdit={() => setEditing(project)}
-            onDelete={() => {}}
+            onDelete={() => removeProject(project)}
           />
         ))}
     </section>
