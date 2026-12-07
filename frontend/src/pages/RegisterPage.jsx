@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { register } from "../api/auth.js";
 
 export default function RegisterPage() {
   const [email, setEmail] = useState("");
@@ -14,12 +13,24 @@ export default function RegisterPage() {
     setBusy(true);
     setErrors([]);
     try {
-      await register({ email, password });
+      // POST /api/auth/register: nieuw account (krijgt geen rol = Gast)
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!response.ok) {
+        // Identity stuurt per regel een fout, bijv. "wachtwoord te kort"
+        const details = await response.json().catch(() => ({}));
+        const lijst = Object.values(details.errors ?? {}).flat();
+        setErrors(
+          lijst.length ? lijst : [`Registreren mislukt (${response.status}).`],
+        );
+        return;
+      }
       navigate("/login"); // gelukt: nu inloggen
-    } catch (err) {
-      // De API stuurt per regel een fout, bijv. "wachtwoord te kort"
-      const lijst = Object.values(err.errors ?? {}).flat();
-      setErrors(lijst.length ? lijst : [err.message]);
+    } catch {
+      setErrors(["Registreren mislukt."]);
     } finally {
       setBusy(false);
     }

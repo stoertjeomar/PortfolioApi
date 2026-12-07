@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import * as authApi from "../api/auth.js";
 
 const AuthContext = createContext(null);
 
@@ -10,13 +9,14 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null); // null = niet ingelogd
   const [authStatus, setAuthStatus] = useState("loading");
 
-  // Vraag de API wie er is ingelogd (via de cookie)
+  // GET /api/auth/me: wie is er ingelogd? (via de cookie)
   async function refreshUser() {
     try {
-      const huidige = await authApi.getMe();
-      setUser(huidige);
+      const response = await fetch("/api/auth/me");
+      if (response.ok) setUser(await response.json());
+      else setUser(null); // 401 = niet ingelogd
     } catch {
-      setUser(null); // 401 = niet ingelogd
+      setUser(null);
     } finally {
       setAuthStatus("ready");
     }
@@ -27,13 +27,22 @@ export function AuthProvider({ children }) {
     refreshUser();
   }, []);
 
+  // POST /api/auth/login?useCookies=true: inloggen, de API zet een cookie
   async function login(gegevens) {
-    await authApi.login(gegevens);
+    const response = await fetch("/api/auth/login?useCookies=true", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(gegevens),
+    });
+    if (response.status === 401)
+      throw new Error("E-mailadres of wachtwoord klopt niet.");
+    if (!response.ok) throw new Error(`Inloggen mislukt (${response.status}).`);
     await refreshUser(); // daarna de rollen ophalen
   }
 
+  // POST /api/auth/logout: de API haalt de cookie weg
   async function logout() {
-    await authApi.logout();
+    await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
   }
 

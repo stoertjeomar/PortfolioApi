@@ -18,11 +18,7 @@ export default function LoginPage() {
       await login({ email, password });
       navigate("/projects"); // gelukt: naar de projecten
     } catch (err) {
-      setError(
-        err.status === 401
-          ? "E-mailadres of wachtwoord klopt niet."
-          : err.message,
-      );
+      setError(err.message);
     } finally {
       setBusy(false);
     }
