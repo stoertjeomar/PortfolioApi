@@ -1,15 +1,27 @@
 import { Link, Route, Routes } from "react-router";
+import { useAuth } from "./auth/AuthContext.jsx";
 import ProjectsPage from "./pages/ProjectsPage.jsx";
 import ProjectPage from "./pages/ProjectPage.jsx";
 import BlogpostsPage from "./pages/BlogpostsPage.jsx";
 import BlogpostPage from "./pages/BlogpostPage.jsx";
 
 export default function App() {
+  const { user, authStatus, logout } = useAuth();
   return (
     <>
       <header>
         <h1>Omar Moussaten</h1>
         <nav aria-label="Hoofdnavigatie">
+          {authStatus === "ready" &&
+            (user ? (
+              <p>
+                Ingelogd als {user.email} (
+                {user.rollen.length ? user.rollen.join(", ") : "Gast"})
+                <button onClick={logout}>Uitloggen</button>
+              </p>
+            ) : (
+              <p>Niet ingelogd</p>
+            ))}
           <Link to="/blogposts">Blogposts</Link>
           <Link to="/projects">Projecten</Link>
         </nav>

@@ -11,7 +11,7 @@ export class ApiError extends Error {
 export async function apiRequest(path, { body, ...options } = {}) {
   const request = {
     ...options,
-    credentials: "include",          // cookie (login) altijd meesturen
+    credentials: "include", // cookie (login) altijd meesturen
     headers: { ...options.headers },
   };
 
@@ -36,9 +36,7 @@ export async function apiRequest(path, { body, ...options } = {}) {
     throw new ApiError(melding, response.status, details.errors);
   }
 
-  // 204 No Content: er is geen data
-  if (response.status === 204) {
-    return null;
-  }
-  return response.json();
+  // Lees de tekst; is die leeg (zoals bij 204 of een lege 200), geef dan null terug
+  const tekst = await response.text();
+  return tekst ? JSON.parse(tekst) : null;
 }
