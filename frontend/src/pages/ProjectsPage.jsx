@@ -1,43 +1,83 @@
 import { useEffect, useState } from "react";
 import ProjectCard from "../components/ProjectCard.jsx";
-import { getProjects } from "../api/projects.js";
+import ProjectForm from "../components/ProjectForm.jsx";
+import { useAuth } from "../auth/AuthContext.jsx";
+import {
+  getProjects,
+  createProject,
+  updateProject,
+  deleteProject,
+} from "../api/projects.js";
 
 export default function ProjectsPage() {
-  const [projects, setProjects] = useState([]);        // de lijst
-  const [status, setStatus] = useState("loading");          // loading, empty, success of error
+  const [projects, setProjects] = useState([]);
+  const [status, setStatus] = useState("loading"); // loading, empty, success of error
   const [error, setError] = useState("");
+  const [message, setMessage] = useState(""); // uitkomst van een actie
+  const [editing, setEditing] = useState(undefined); // undefined = dicht, null = nieuw, project = wijzigen
+  const { canEdit } = useAuth();
+
+  // Lijst ophalen (ook na opslaan of verwijderen)
+  async function loadProjects(signal) {
+    const data = await getProjects(signal);
+    setProjects(data);
+    setStatus(data.length ? "success" : "empty");
+  }
 
   useEffect(() => {
     const controller = new AbortController();
-
-    async function load() {
-      try {
-        const data = await getProjects(controller.signal);
-        setProjects(data);
-        setStatus(data.length ? "success" : "empty");
-      } catch (err) {
-        // Afgebroken verzoek is geen echte fout
-        if (err.name !== "AbortError") {
-          setError(err.message);
-          setStatus("error");
-        }
+    loadProjects(controller.signal).catch((err) => {
+      if (err.name !== "AbortError") {
+        setError(err.message);
+        setStatus("error");
       }
-    }
-
-    load();
-    return () => controller.abort();    // pagina weg? verzoek afbreken
+    });
+    return () => controller.abort();
   }, []);
 
-  if (status === "loading") return <p role="status">Projecten laden…</p>;
-  if (status === "error") return <p role="alert">Ophalen mislukt: {error}</p>;
-  if (status === "empty") return <p>Er zijn nog geen projecten.</p>;
+  // Nieuw (POST) of wijzigen (PUT)
+  async function saveProject(gegevens) {
+    setMessage("");
+    if (editing) await updateProject(editing.id, gegevens);
+    else await createProject(gegevens);
+    setEditing(undefined); // formulier dicht
+    await loadProjects(); // lijst verversen
+    setMessage("Project opgeslagen.");
+  }
 
   return (
     <section aria-label="Projecten">
       <h2>Projecten</h2>
-      {projects.map((project) => (
-        <ProjectCard key={project.id} project={project} />
-      ))}
+
+      {message && <p role="status">{message}</p>}
+
+      {canEdit && editing === undefined && (
+        <button onClick={() => setEditing(null)}>Nieuw project</button>
+      )}
+
+      {canEdit && editing !== undefined && (
+        <ProjectForm
+          key={editing?.id ?? "nieuw"}
+          project={editing}
+          onSave={saveProject}
+          onCancel={() => setEditing(undefined)}
+        />
+      )}
+
+      {status === "loading" && <p role="status">Projecten laden…</p>}
+      {status === "error" && <p role="alert">Ophalen mislukt: {error}</p>}
+      {status === "empty" && <p>Er zijn nog geen projecten.</p>}
+
+      {status === "success" &&
+        projects.map((project) => (
+          <ProjectCard
+            key={project.id}
+            project={project}
+            canEdit={canEdit}
+            onEdit={() => setEditing(project)}
+            onDelete={() => {}}
+          />
+        ))}
     </section>
   );
 }
