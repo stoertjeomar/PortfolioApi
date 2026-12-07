@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { getBlogpost } from "../api/blogposts.js";
 
 export default function BlogpostPage() {
   const { blogpostId } = useParams(); // id uit de URL lezen
@@ -13,14 +12,19 @@ export default function BlogpostPage() {
 
     async function load() {
       try {
-        const data = await getBlogpost(blogpostId, controller.signal);
+        const response = await fetch(`/api/blogposts/${blogpostId}`, {
+          signal: controller.signal,
+        });
+        if (response.status === 404) {
+          setStatus("notfound");
+          return;
+        }
+        if (!response.ok) throw new Error(`Fout ${response.status}`);
+        const data = await response.json();
         setBlogpost(data);
         setStatus("success");
       } catch (err) {
-        if (err.name !== "AbortError") {
-          // 404 = dit id bestaat niet
-          setStatus(err.status === 404 ? "notfound" : "error");
-        }
+        if (err.name !== "AbortError") setStatus("error");
       }
     }
 
