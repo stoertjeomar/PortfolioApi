@@ -10,7 +10,7 @@ export default function ProjectsPage() {
   const [message, setMessage] = useState(""); // uitkomst van een actie
   const [editing, setEditing] = useState(undefined); // undefined = dicht, null = nieuw, project = wijzigen
   const [actionError, setActionError] = useState(""); // fout bij opslaan of verwijderen
-  const { canEdit } = useAuth();
+  const { canEdit, user } = useAuth();
 
   // GET /api/projects: alle projecten ophalen
   async function loadProjects(signal) {
@@ -87,6 +87,12 @@ export default function ProjectsPage() {
   return (
     <section aria-label="Projecten">
       <h2>Projecten</h2>
+      {user && !canEdit && (
+        <p>
+          Je bent ingelogd als Gast: je kunt alles bekijken. Alleen een Editor
+          of Admin kan projecten beheren.
+        </p>
+      )}
 
       {message && <p role="status">{message}</p>}
       {actionError && <p role="alert">{actionError}</p>}

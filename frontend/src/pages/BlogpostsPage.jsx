@@ -10,7 +10,7 @@ export default function BlogpostsPage() {
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [editing, setEditing] = useState(undefined); // undefined = dicht, null = nieuw, blogpost = wijzigen
-  const { canEdit } = useAuth();
+  const { canEdit, user } = useAuth();
 
   // GET /api/blogposts: alle blogposts ophalen
   async function loadBlogposts(signal) {
@@ -87,6 +87,12 @@ export default function BlogpostsPage() {
   return (
     <section aria-label="Blogposts">
       <h2>Blogposts</h2>
+      {user && !canEdit && (
+        <p>
+          Je bent ingelogd als Gast: je kunt alles bekijken. Alleen een Editor
+          of Admin kan blogposts beheren.
+        </p>
+      )}
 
       {message && <p role="status">{message}</p>}
       {actionError && <p role="alert">{actionError}</p>}
