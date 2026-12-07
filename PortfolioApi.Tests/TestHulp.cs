@@ -13,7 +13,8 @@ public static class TestHulp
         var email = $"{Guid.NewGuid()}@test.nl";
         var wachtwoord = "Aa1!" + Guid.NewGuid();
 
-        var registerResponse = await client.PostAsJsonAsync("/register", new { email, password = wachtwoord });
+        //  Registreren
+        var registerResponse = await client.PostAsJsonAsync("/api/auth/register", new { email, password = wachtwoord });
         registerResponse.EnsureSuccessStatusCode();
 
         //  Rol geven 
@@ -26,7 +27,7 @@ public static class TestHulp
         }
 
         //  Inloggen met een cookie 
-        var loginResponse = await client.PostAsJsonAsync("/login?useCookies=true", new { email, password = wachtwoord });
+        var loginResponse = await client.PostAsJsonAsync("/api/auth/login?useCookies=true", new { email, password = wachtwoord });
         loginResponse.EnsureSuccessStatusCode();
 
         return client;

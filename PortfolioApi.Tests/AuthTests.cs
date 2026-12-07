@@ -21,7 +21,7 @@ public class AuthTests : IClassFixture<PortfolioApiFactory>
         var wachtwoord = "Aa1!" + Guid.NewGuid();
 
         // Act
-        var response = await client.PostAsJsonAsync("/register", new { email, password = wachtwoord });
+        var response = await client.PostAsJsonAsync("/api/auth/register", new { email, password = wachtwoord });
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -43,7 +43,7 @@ public class AuthTests : IClassFixture<PortfolioApiFactory>
         var email = $"{Guid.NewGuid()}@test.nl";
 
         // Act
-        var response = await client.PostAsJsonAsync("/register", new { email, password = "123" });
+        var response = await client.PostAsJsonAsync("/api/auth/register", new { email, password = "123" });
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -56,17 +56,17 @@ public class AuthTests : IClassFixture<PortfolioApiFactory>
         var client = _factory.CreateClient();
         var email = $"{Guid.NewGuid()}@test.nl";
         var wachtwoord = "Aa1!" + Guid.NewGuid();
-        await client.PostAsJsonAsync("/register", new { email, password = wachtwoord });
+        await client.PostAsJsonAsync("/api/auth/register", new { email, password = wachtwoord });
 
         // Act
-        var response = await client.PostAsJsonAsync("/login?useCookies=true", new { email, password = wachtwoord });
+        var response = await client.PostAsJsonAsync("/api/auth/login?useCookies=true", new { email, password = wachtwoord });
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(response.Headers.Contains("Set-Cookie"));
 
         // Effect: met de cookie ben je echt ingelogd
-        var info = await client.GetAsync("/manage/info");
+        var info = await client.GetAsync("/api/auth/manage/info");
         Assert.Equal(HttpStatusCode.OK, info.StatusCode);
     }
 
@@ -77,10 +77,10 @@ public class AuthTests : IClassFixture<PortfolioApiFactory>
         var client = _factory.CreateClient();
         var email = $"{Guid.NewGuid()}@test.nl";
         var wachtwoord = "Aa1!" + Guid.NewGuid();
-        await client.PostAsJsonAsync("/register", new { email, password = wachtwoord });
+        await client.PostAsJsonAsync("/api/auth/register", new { email, password = wachtwoord });
 
         // Act
-        var response = await client.PostAsJsonAsync("/login?useCookies=true", new { email, password = "FoutWachtwoord1!" });
+        var response = await client.PostAsJsonAsync("/api/auth/login?useCookies=true", new { email, password = "FoutWachtwoord1!" });
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);

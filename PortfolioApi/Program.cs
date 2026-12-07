@@ -29,8 +29,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 
 }
-app.MapIdentityApi<User>();
-
+app.MapGroup("/api/auth").MapIdentityApi<User>();
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseAuthentication();
