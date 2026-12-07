@@ -4,6 +4,8 @@ import ProjectsPage from "./pages/ProjectsPage.jsx";
 import ProjectPage from "./pages/ProjectPage.jsx";
 import BlogpostsPage from "./pages/BlogpostsPage.jsx";
 import BlogpostPage from "./pages/BlogpostPage.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
+import RegisterPage from "./pages/RegisterPage.jsx";
 
 export default function App() {
   const { user, authStatus, logout } = useAuth();
@@ -20,7 +22,10 @@ export default function App() {
                 <button onClick={logout}>Uitloggen</button>
               </p>
             ) : (
-              <p>Niet ingelogd</p>
+              <p>
+                <Link to="/login">Inloggen</Link>
+                <Link to="/register">Registreren</Link>
+              </p>
             ))}
           <Link to="/blogposts">Blogposts</Link>
           <Link to="/projects">Projecten</Link>
@@ -33,6 +38,8 @@ export default function App() {
           <Route path="/" element={<ProjectsPage />} />
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/projects/:projectId" element={<ProjectPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
           <Route path="*" element={<p>Pagina niet gevonden.</p>} />
         </Routes>
       </main>
