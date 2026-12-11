@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import ProjectCard from "../components/ProjectCard.jsx";
 import ProjectForm from "../components/ProjectForm.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
+import { haalCsrfToken } from "../auth/csrf.js";
 
 export default function ProjectsPage() {
   const [projects, setProjects] = useState([]);
@@ -36,9 +37,10 @@ export default function ProjectsPage() {
   async function saveProject(gegevens) {
     setMessage("");
     const url = editing ? `/api/projects/${editing.id}` : "/api/projects";
+    const token = await haalCsrfToken();
     const response = await fetch(url, {
       method: editing ? "PUT" : "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": token },
       body: JSON.stringify(gegevens),
     });
 
@@ -66,8 +68,10 @@ export default function ProjectsPage() {
     setMessage("");
     setActionError("");
 
+       const token = await haalCsrfToken();
     const response = await fetch(`/api/projects/${project.id}`, {
       method: "DELETE",
+      headers: { "X-CSRF-TOKEN": token },
     });
 
     if (response.status === 401)

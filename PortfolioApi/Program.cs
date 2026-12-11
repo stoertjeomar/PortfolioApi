@@ -1,9 +1,12 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+// Controleert bij elke POST, PUT en DELETE of er een geldig CSRF-token is
+builder.Services.AddControllersWithViews(options =>
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -19,6 +22,28 @@ builder.Services.AddAuthentication();
 builder.Services.AddAuthorizationBuilder()
 .AddPolicy("KanBewerken", policy => policy.RequireRole("Editor", "Admin"))
 .AddPolicy("Gast", policy => policy.RequireAuthenticatedUser());
+
+// Lokaal (Development) mag http, online alleen https
+var cookieSecure = builder.Environment.IsDevelopment()
+    ? CookieSecurePolicy.SameAsRequest
+    : CookieSecurePolicy.Always;
+
+// Login-cookie: niet leesbaar voor JavaScript en online alleen via https
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = cookieSecure;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+});
+
+// CSRF-bescherming: React stuurt het token mee in een header
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = cookieSecure;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+});
 
 var app = builder.Build();
 await DbSeeder.SeedAsync(app.Services);

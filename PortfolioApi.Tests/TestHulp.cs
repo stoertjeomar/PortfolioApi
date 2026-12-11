@@ -30,6 +30,10 @@ public static class TestHulp
         var loginResponse = await client.PostAsJsonAsync("/api/auth/login?useCookies=true", new { email, password = wachtwoord });
         loginResponse.EnsureSuccessStatusCode();
 
+                //  CSRF-token ophalen en bij elk verzoek meesturen
+        var csrf = await client.GetFromJsonAsync<CsrfResponse>("/api/security/csrf");
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", csrf!.token);
+
         return client;
     }
-}
+} 

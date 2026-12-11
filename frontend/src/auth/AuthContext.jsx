@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { haalCsrfToken } from "./csrf.js";
 
 const AuthContext = createContext(null);
 
@@ -40,9 +41,13 @@ export function AuthProvider({ children }) {
     await refreshUser(); // daarna de rollen ophalen
   }
 
-  // POST /api/auth/logout: de API haalt de cookie weg
-  async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+  // POST /api/auth/logout: uitloggen, de API verwijdert de cookie
+    async function logout() {
+    const token = await haalCsrfToken();
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      headers: { "X-CSRF-TOKEN": token },
+    });
     setUser(null);
   }
 

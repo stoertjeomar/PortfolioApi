@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import BlogpostCard from "../components/BlogpostCard.jsx";
 import BlogpostForm from "../components/BlogpostForm.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
+import { haalCsrfToken } from "../auth/csrf.js";
 
 export default function BlogpostsPage() {
   const [blogposts, setBlogposts] = useState([]);
@@ -36,9 +37,10 @@ export default function BlogpostsPage() {
   async function saveBlogpost(gegevens) {
     setMessage("");
     const url = editing ? `/api/blogposts/${editing.id}` : "/api/blogposts";
+    const token = await haalCsrfToken();
     const response = await fetch(url, {
       method: editing ? "PUT" : "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": token },
       body: JSON.stringify(gegevens),
     });
 
@@ -66,8 +68,10 @@ export default function BlogpostsPage() {
     setMessage("");
     setActionError("");
 
+    const token = await haalCsrfToken();
     const response = await fetch(`/api/blogposts/${blogpost.id}`, {
       method: "DELETE",
+      headers: { "X-CSRF-TOKEN": token },
     });
 
     if (response.status === 401)
