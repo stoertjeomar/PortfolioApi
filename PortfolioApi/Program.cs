@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.DataProtection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -45,6 +46,11 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.SameSite = SameSiteMode.Lax;
 });
 
+// Sleutels in de database, zodat inloggen blijft werken na een nieuwe versie
+builder.Services.AddDataProtection()
+    .SetApplicationName("PortfolioApi")
+    .PersistKeysToDbContext<PortfolioDb>();
+    
 var app = builder.Build();
 await DbSeeder.SeedAsync(app.Services);
 if (app.Environment.IsDevelopment())
