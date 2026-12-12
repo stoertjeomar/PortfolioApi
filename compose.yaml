@@ -1,0 +1,46 @@
+services:
+  # De database: een bestaande SQL Server-image met een benoemd volume
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Vul MSSQL_SA_PASSWORD in .env in}
+    volumes:
+      # Hier staan de databasebestanden; blijft bestaan als je de container vervangt
+      - portfolio-data:/var/opt/mssql
+    ports:
+      # Alleen vanaf je eigen laptop bereikbaar, voor dotnet ef
+      - "127.0.0.1:14333:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # De API, gebouwd met PortfolioApi/Dockerfile
+  api:
+    build:
+      context: .
+      dockerfile: PortfolioApi/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Portfolio: "Server=db,1433;Database=PortfolioDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # De React-site met Nginx, gebouwd met frontend/Dockerfile
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      API_ORIGIN: http://api:8080
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - api
+
+volumes:
+  portfolio-data:

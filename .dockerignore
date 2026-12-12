@@ -1,0 +1,9 @@
+# Deze bestanden neemt Docker niet mee bij het bouwen
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/TestResults
+**/.env
+.git
+.vs
