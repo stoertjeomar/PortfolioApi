@@ -13,7 +13,8 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddDbContext<PortfolioDb>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("Portfolio")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("Portfolio"),
+        sql => sql.EnableRetryOnFailure()));
 
 builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<BlogpostService>();
