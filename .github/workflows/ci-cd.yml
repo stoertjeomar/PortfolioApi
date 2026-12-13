@@ -14,6 +14,10 @@ concurrency:
   group: portfolio-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  # Images staan in GitHub Container Registry (publiek, zonder geheimen erin)
+  IMAGE_PREFIX: ghcr.io/stoertjeomar
+
 jobs:
   # Job 1: controleren. Faalt dit, dan wordt er niets gepubliceerd.
   verify:
@@ -52,27 +56,19 @@ jobs:
           npm ci
           npm run build
 
-  # Job 2: de twee images bouwen en in Azure Container Registry zetten
+  # Job 2: de twee images bouwen en publiceren in GitHub Container Registry (ghcr.io)
   publish:
     needs: verify
     # Pas aanzetten (variabele op true) als Azure is ingericht
     if: vars.ENABLE_AZURE_DEPLOYMENT == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    environment: azure
     permissions:
       contents: read
-      id-token: write
+      packages: write
     steps:
       - uses: actions/checkout@v7
-      - uses: azure/login@v3
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Aanmelden bij ACR
-        env:
-          ACR_NAME: ${{ vars.ACR_NAME }}
-        run: az acr login --name "$ACR_NAME"
+      - name: Aanmelden bij ghcr.io (met het tijdelijke GITHUB_TOKEN)
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - uses: docker/setup-buildx-action@v4
       - name: API-image
         uses: docker/build-push-action@v7
@@ -81,7 +77,8 @@ jobs:
           file: PortfolioApi/Dockerfile
           push: true
           platforms: linux/amd64
-          tags: ${{ vars.ACR_LOGIN_SERVER }}/portfolio-api:${{ github.sha }}
+          tags: ${{ env.IMAGE_PREFIX }}/portfolio-api:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
       - name: React-image
         uses: docker/build-push-action@v7
         with:
@@ -89,7 +86,8 @@ jobs:
           file: frontend/Dockerfile
           push: true
           platforms: linux/amd64
-          tags: ${{ vars.ACR_LOGIN_SERVER }}/portfolio-web:${{ github.sha }}
+          tags: ${{ env.IMAGE_PREFIX }}/portfolio-web:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
 
   # Job 3: de Container Apps op Azure de nieuwe images laten gebruiken
   # De database-migraties doe ik eenmalig handmatig (zie README).
@@ -104,7 +102,6 @@ jobs:
       RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
       API_APP: ${{ vars.API_APP }}
       WEB_APP: ${{ vars.WEB_APP }}
-      ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
     steps:
       - uses: azure/login@v3
         with:
@@ -116,7 +113,7 @@ jobs:
           az containerapp ingress enable -g "$RESOURCE_GROUP" -n "$API_APP" \
             --type internal --target-port 8080 --transport auto --output none
           az containerapp update -g "$RESOURCE_GROUP" -n "$API_APP" \
-            --image "$ACR_LOGIN_SERVER/portfolio-api:$GITHUB_SHA" --output none
+            --image "$IMAGE_PREFIX/portfolio-api:$GITHUB_SHA" --output none
       - name: Nieuwe frontend-versie
         run: |
           set -euo pipefail
@@ -125,7 +122,7 @@ jobs:
           az containerapp ingress enable -g "$RESOURCE_GROUP" -n "$WEB_APP" \
             --type external --target-port 8080 --transport auto --output none
           az containerapp update -g "$RESOURCE_GROUP" -n "$WEB_APP" \
-            --image "$ACR_LOGIN_SERVER/portfolio-web:$GITHUB_SHA" \
+            --image "$IMAGE_PREFIX/portfolio-web:$GITHUB_SHA" \
             --set-env-vars "API_ORIGIN=https://$API_HOST" --output none
       - name: URL in de workflow tonen
         run: |
