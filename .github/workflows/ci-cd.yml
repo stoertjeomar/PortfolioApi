@@ -94,6 +94,8 @@ jobs:
   deploy:
     needs: publish
     runs-on: ubuntu-latest
+    # Niet eindeloos blijven wachten als Azure niet reageert
+    timeout-minutes: 15
     environment: azure
     permissions:
       contents: read
@@ -109,9 +111,10 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Nieuwe API-versie
+        # Express-omgeving: apps bereiken elkaar alleen via hun HTTPS-adres, daarom external
         run: |
           az containerapp ingress enable -g "$RESOURCE_GROUP" -n "$API_APP" \
-            --type internal --target-port 8080 --transport auto --output none
+            --type external --target-port 8080 --transport auto --output none
           az containerapp update -g "$RESOURCE_GROUP" -n "$API_APP" \
             --image "$IMAGE_PREFIX/portfolio-api:$GITHUB_SHA" --output none
       - name: Nieuwe frontend-versie

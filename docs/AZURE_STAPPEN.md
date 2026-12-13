@@ -10,7 +10,7 @@ Ik gebruik mijn **Azure for Students**-abonnement en de **Azure Cloud Shell** (B
 | Images | GitHub Container Registry (publieke images) | `ghcr.io/stoertjeomar/portfolio-api` en `portfolio-web` |
 | Database | Azure SQL Database (gratis serverless aanbod) | server `sql-portfolio-23121254-francecentral` (Frankrijk), database `PortfolioDb` |
 | Omgeving voor de containers | Container Apps environment | `cae-portfolio` |
-| API | Container App, **interne** ingress | `ca-portfolio-api` |
+| API | Container App, HTTPS-ingress | `ca-portfolio-api` |
 | React + Nginx | Container App, **publieke HTTPS**-ingress | `ca-portfolio-web` |
 | Inloggen vanuit GitHub | User-assigned managed identity met federated credential (OIDC) | `id-portfolio-github` |
 
@@ -97,12 +97,12 @@ az containerapp create -n $WEB_APP -g $RG --environment $CAE \
   --cpu 0.25 --memory 0.5Gi --min-replicas 0 --max-replicas 1
 ```
 
-- De **API** heeft een **interne** ingress: niet rechtstreeks vanaf internet bereikbaar, alleen vanuit de webcontainer.
+- De **API** kreeg eerst een **interne** ingress. In een express-omgeving kunnen apps elkaar alleen via hun HTTPS-adres bereiken (interne service discovery wordt niet ondersteund): Nginx kreeg daardoor een 404. Daarom zet de workflow de API op een **externe HTTPS**-ingress. Schrijven blijft beveiligd met login, rol (401/403) en het CSRF-token.
 - De **web**-app heeft een **publieke HTTPS**-ingress. "Allow insecure connections" staat uit, dus alleen HTTPS.
 - Minimaal 0 replicas: zonder bezoekers staat de app uit (bespaart tegoed). Het eerste bezoek duurt daardoor iets langer.
 - De connectionstring met het wachtwoord staat als **secret** in de Container App, niet in de code of in Git.
 - `Production`: de cookies zijn dan altijd **Secure** (zie `Program.cs`) en Swagger staat uit.
-- `ASPNETCORE_FORWARDEDHEADERS_ENABLED`: Azure handelt HTTPS af vóór de container. Hiermee weet ASP.NET dat het verzoek via HTTPS binnenkwam (nodig voor Secure-cookies en CSRF). Dit kan omdat de API niet rechtstreeks publiek is.
+- `ASPNETCORE_FORWARDEDHEADERS_ENABLED`: Azure handelt HTTPS af vóór de container. Hiermee weet ASP.NET dat het verzoek via HTTPS binnenkwam (nodig voor Secure-cookies en CSRF). De ingress van Azure zet zelf het juiste schema (HTTPS); onveilige HTTP-verbindingen staan uit.
 
 ## 4. Waar komen de images vandaan? (GitHub Container Registry)
 
