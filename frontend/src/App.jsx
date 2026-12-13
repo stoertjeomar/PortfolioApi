@@ -43,7 +43,6 @@ export default function App() {
           <Route path="*" element={<p>Pagina niet gevonden.</p>} />
         </Routes>
       </main>
-      <footer>omar moussaten</footer>
-    </>
+      <footer>© 2026 Omar Moussaten – portfolio versie 2</footer>    </>
   );
 }
